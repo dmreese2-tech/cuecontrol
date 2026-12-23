@@ -35,10 +35,10 @@
       <span class="d">A sample show with a pretend Companion, a crew phone and a backstage screen. Nothing to install.</span>
       <span class="go">Open the demo →</span>
     </a>
-    <a href="downloads/CueControl-1.6.1.zip">
+    <a href="downloads/CueControl-1.7.0.zip">
       <span class="k">At your theater</span>
-      <b>Download 1.6.1</b>
-      <span class="d">One zip for Windows, Mac and Linux (16.4 MB). Needs Node.js 22 or newer.</span>
+      <b>Download 1.7.0</b>
+      <span class="d">One zip for Windows, Mac and Linux (16.5 MB). Needs Node.js 22 or newer.</span>
       <span class="go">Download →</span>
     </a>
   </div>
@@ -52,13 +52,14 @@
       <li>Companion button presses on each cue, and Lighting, Sound and Video status boxes read back from Companion.</li>
       <li>A script prompt book with cues on their lines, scenes from the tech desk, crew messages, a GO log and a performance report.</li>
       <li>An optional second computer as a standby that takes over if the primary stops.</li>
+      <li>New in 1.7.0: each GO can also drive the Upstage Prompter on the iPad and a Cue Flash screen, with a command or a message on each cue.</li>
     </ul>
   </section>
 
   <section id="install">
     <h3>Downloads</h3>
     <ol>
-      <li><a href="downloads/CueControl-1.6.1.zip"><b>CueControl 1.6.1</b></a>, zip for Windows, Mac and Linux (16.4 MB). It includes everything it needs, so it runs with no internet.</li>
+      <li><a href="downloads/CueControl-1.7.0.zip"><b>CueControl 1.7.0</b></a>, zip for Windows, Mac and Linux (16.5 MB). It includes everything it needs, so it runs with no internet.</li>
       <li><a href="downloads/SHA256SUMS.txt">Checksums</a> (SHA-256), to check the download.</li>
     </ol>
     <p class="small">You also need <a href="https://nodejs.org/">Node.js</a> 22 or newer. It is free: choose the LTS version.</p>
@@ -85,6 +86,7 @@
       <li><b>Hang the backstage screen.</b> On a computer or TV browser backstage, open <code>http://&lt;booth computer&gt;:3000/backstage.html</code> and join with the same code.</li>
       <li><b>Connect Companion</b> (optional). Under <b>Companion</b> on the Setup tab, enter the address and port of the computer running Companion (port 8000 by default), then give each cue the buttons it presses. Use dry run to rehearse without a rig. Stream Deck buttons can call GO, BACK and RESET with the inbound key shown on the Setup tab.</li>
       <li><b>Turn on status read-back</b> (optional). Under <b>Status from Companion</b>, enter the Companion variables for the lighting cue, sound playback, mixer channels and vMix inputs. CueControl can also listen to an ETC Neo console over OSC on UDP port 8002.</li>
+      <li><b>Drive the Prompter and Cue Flash</b> (optional). Under <b>Prompter and Cue Flash</b> on the Setup tab, turn on either screen. For the Prompter, enter the address of the computer running the Prompter server (port 8420) and the room code on the iPad. For Cue Flash, enter its address (port 3000) and its token if it has one. Then give each cue a Prompter command such as <code>next</code> or a Cue Flash message.</li>
       <li><b>Add a standby computer</b> (optional). Install CueControl on a second computer and set it as the standby of the first. The README in the folder, under Failover, lists the settings.</li>
     </ol>
   </section>

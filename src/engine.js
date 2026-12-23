@@ -5,6 +5,7 @@
 
 const EventEmitter = require('node:events');
 const { defaultStatus } = require('./status');
+const { defaultOutputs, migrateOutputs, normalizePrompterCommand, normalizeFlashCue } = require('./outputs');
 
 const DEFAULT_DEPARTMENTS = [
   { id: 'lx', name: 'Lighting', prefix: 'L' },
@@ -28,6 +29,7 @@ function blankShow(name = 'Untitled show') {
     script: { rev: 0, lines: [] }, // prompt book text, one string per line; cues anchor to a line (and optionally a word)
     cues: [],
     companion: { enabled: false, host: '127.0.0.1', port: 8000, timeoutMs: 1500, pushVariables: false, onBack: [], onReset: [] },
+    outputs: defaultOutputs(), // optional Upstage Prompter (teleprompter) and Cue Flash screens
     messages: [], // crew message presets: { name, text, dept } so Companion can send them with one button
     status: defaultStatus(), // read-back boxes from Companion (Lighting, Sound, Video)
     position: { current: -1, standby: 0 },
@@ -42,6 +44,8 @@ const cueDefaults = (dept) => ({
   actEnd: false, // marks the cue whose GO ends an act
   scene: '',     // id of the scene this cue belongs to (from imported tech desk data)
   actions: [],   // Companion actions: { page, row, column, delayMs }
+  prompter: '',  // Upstage Prompter command sent on GO, like "next", "section 3" or "play"
+  cueflash: null, // Cue Flash action on GO: { action: 'flash'|'timer'|'clear'|'skip', message, mode, flash, clearAfter, seconds }
   anchor: null,  // place in the script: { line, word|null, snip }
 });
 
@@ -61,10 +65,18 @@ function normalizeActions(list) {
   });
 }
 
+// Prompter and Cue Flash fields of a new or imported cue.
+function normalizeOutputFields(cue) {
+  cue.prompter = normalizePrompterCommand(cue.prompter);
+  cue.cueflash = normalizeFlashCue(cue.cueflash);
+  return cue;
+}
+
 class Engine extends EventEmitter {
   constructor(show = blankShow()) {
     super();
     this.show = { ...blankShow(show.name), ...show };
+    this.show.outputs = migrateOutputs(this.show.outputs);
     this.followTimer = null;
     this.normalize();
     this.renumber();
@@ -100,6 +112,7 @@ class Engine extends EventEmitter {
   adopt(show) {
     this.cancelFollow();
     this.show = { ...blankShow(show.name), ...JSON.parse(JSON.stringify(show)) };
+    this.show.outputs = migrateOutputs(this.show.outputs);
     this.normalize();
     this.renumber();
     this.changed('sync');
@@ -206,6 +219,7 @@ class Engine extends EventEmitter {
     this.assertEditable();
     const cue = { id: newId(), ...cueDefaults(this.show.departments[0].id), ...fields };
     cue.actions = normalizeActions(cue.actions);
+    normalizeOutputFields(cue);
     this.validateCue(cue, cue.id);
     this.cues.splice(index, 0, cue);
     const p = this.show.position;
@@ -223,6 +237,8 @@ class Engine extends EventEmitter {
     const { id: _i, number: _n, label: _l, ...rest } = fields;
     if ('actions' in rest) rest.actions = normalizeActions(rest.actions);
     if ('anchor' in rest) rest.anchor = this.normalizeAnchor(rest.anchor);
+    if ('prompter' in rest) rest.prompter = normalizePrompterCommand(rest.prompter);
+    if ('cueflash' in rest) rest.cueflash = normalizeFlashCue(rest.cueflash);
     const next = { ...cue, ...rest };
     this.validateCue(next, id);
     if (next.parent && this.show.position.standby === this.cues.indexOf(cue)) {
@@ -303,6 +319,7 @@ class Engine extends EventEmitter {
     const next = cues.map((c) => ({ id: newId(), ...cueDefaults(this.show.departments[0].id), ...c }));
     for (const c of next) {
       c.actions = normalizeActions(c.actions);
+      normalizeOutputFields(c);
       if (!this.dept(c.dept)) throw new Error(`Unknown department "${c.dept}"`);
     }
     this.cancelFollow();

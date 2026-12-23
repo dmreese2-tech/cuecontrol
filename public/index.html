@@ -125,6 +125,8 @@ main { flex:1; min-height:0; width:100%; max-width:none; margin:0; padding:12px 
 <header>
   <div class="brand"><img class="logo-dark" src="brand/cc-lockup-on-dark.svg" alt="CueControl by Upstage Systems"><img class="logo-light" src="brand/cc-lockup-color.svg" alt="CueControl by Upstage Systems"><img class="logo-night" src="brand/cc-lockup-mono-white.svg" alt="CueControl by Upstage Systems"><h1 class="product sr-only">CueControl</h1></div><span id="showname"></span>
   <span id="coStatus" class="pill">Companion off</span>
+  <span id="ppStatus" class="pill" style="display:none">Prompter</span>
+  <span id="cfStatus" class="pill" style="display:none">Cue Flash</span>
   <button class="btn" id="themeBtn" title="Switch theme: dark, night (red, for backstage), light">THEME</button>
   <button class="btn" id="modeBtn" title="Show mode locks all editing">EDIT MODE</button>
   <nav>
@@ -235,6 +237,34 @@ main { flex:1; min-height:0; width:100%; max-width:none; margin:0; padding:12px 
         <div class="row" style="margin-top:8px"><button class="btn" id="inLogRefresh">Recent calls from Companion</button></div>
         <div id="inLog" class="hint"></div>
         <p class="hint">Cues keep running if Companion is off or unreachable.<br>Inbound: <code>/api/go</code>, <code>/api/back</code>, <code>/api/reset</code> (GET or POST).</p>
+      </div>
+      <div class="card" id="outCard">
+        <h3>Prompter and Cue Flash (optional)</h3>
+        <p class="muted">CueControl can drive the other Upstage screens on GO: the Upstage Prompter teleprompter and the Cue Flash performer display. Like Companion, they never hold up a GO, and cues keep running if a screen is off or unreachable. Each cue can send its own command (Cue list, selected cue).</p>
+        <h4 style="margin:12px 0 4px">Upstage Prompter (teleprompter)</h4>
+        <p class="hint">Run the Prompter server on the booth network (Start Prompter Server), open the prompter on the iPad from it, and type the 8 letter room code the iPad shows. The online Prompter at apps.upstage.systems only takes its own phone remote, so use the server for show control.</p>
+        <div class="row"><label><input type="checkbox" id="ppOn"> Enabled</label><label><input type="checkbox" id="ppDry"> Dry run (log calls, send nothing)</label></div>
+        <div class="row"><input id="ppHost" placeholder="Prompter server address" style="flex:2"><input id="ppPort" placeholder="8420" style="flex:1"><input id="ppRoom" placeholder="Room code" maxlength="9" style="flex:1.4;text-transform:uppercase;font-family:var(--us-font-mono,monospace)"></div>
+        <div class="row"><label class="hint" style="min-width:110px">On every GO</label><select id="ppOnGo" style="flex:1"><option value="">Nothing (only cues with their own command)</option><option value="next">Next section</option><option value="forward">Scroll down a few lines</option><option value="play">Play</option><option value="toggle">Play or pause</option></select></div>
+        <div class="row"><label class="hint" style="min-width:110px">On Back</label><select id="ppOnBack" style="flex:1"><option value="">Nothing</option><option value="prev">Previous section</option><option value="back">Scroll up a few lines</option><option value="pause">Pause</option></select></div>
+        <div class="row"><label class="hint" style="min-width:110px">On Reset</label><select id="ppOnReset" style="flex:1"><option value="">Nothing</option><option value="top">Back to the top</option><option value="stop">Stop and go to the top</option><option value="pause">Pause</option></select></div>
+        <div class="row"><button class="btn" id="ppSave" style="background:var(--us-accent);color:var(--us-on-accent)">Save</button><button class="btn" id="ppTest">Test</button><span id="ppMsg" class="hint"></span></div>
+        <div class="row"><input id="ppCmd" placeholder="Try a command: play, pause, next, section 2, speed 4" style="flex:1"><button class="btn" id="ppSend">Send now</button></div>
+        <div class="row"><button class="btn" id="ppScript">Send the show script to the Prompter</button><label><input type="checkbox" id="ppScriptCues"> Show cue numbers in it</label></div>
+        <p class="hint">Act and scene lines in the script become Prompter sections, so <code>next</code>, <code>prev</code> and <code>section 3</code> step through them.</p>
+        <h4 style="margin:14px 0 4px">Cue Flash (performer message display)</h4>
+        <p class="hint">Start Cue Flash on the booth network and put its address here (port 3000 unless you changed it). Add the token only if Cue Flash was started with one.</p>
+        <div class="row"><label><input type="checkbox" id="cfOn"> Enabled</label><label><input type="checkbox" id="cfDry"> Dry run (log calls, send nothing)</label></div>
+        <div class="row"><input id="cfHost" placeholder="Cue Flash address" style="flex:2"><input id="cfPort" placeholder="3000" style="flex:1"><input id="cfToken" type="password" placeholder="Token (optional)" style="flex:1.4" autocomplete="off"></div>
+        <div class="row"><label><input type="checkbox" id="cfEvery"> Show every cue on GO</label><select id="cfEveryDept" style="flex:1"></select></div>
+        <div class="row"><label class="hint" style="min-width:110px">Message</label><input id="cfTpl" placeholder="{label} {name}" style="flex:1"></div>
+        <div class="hint">Use {label}, {name}, {notes}, {dept} and {scene}. Cue Flash shows up to 80 characters. A cue's own Cue Flash message replaces this one.</div>
+        <div class="row"><label class="hint" style="min-width:110px">Look</label><select id="cfMode" style="flex:1"><option value="dark">Dark</option><option value="light">Light</option><option value="urgent">Urgent (red)</option></select><label><input type="checkbox" id="cfBlink"> Flash it</label><label class="hint">Clear after</label><input id="cfClear" type="number" min="0" max="3600" placeholder="0" style="width:80px"><span class="hint">s</span></div>
+        <div class="row"><label><input type="checkbox" id="cfReset"> Clear the display on Reset</label></div>
+        <div class="row"><button class="btn" id="cfSave" style="background:var(--us-accent);color:var(--us-on-accent)">Save</button><button class="btn" id="cfTest">Test</button><span id="cfMsg" class="hint"></span></div>
+        <div class="row"><input id="cfSendText" placeholder="Try a message: Standby for Act 2" maxlength="80" style="flex:1"><button class="btn" id="cfSend">Send now</button><button class="btn" id="cfSendClear">Clear</button></div>
+        <div class="row"><button class="btn" id="outDryShow">Show dry-run calls</button></div>
+        <pre id="outDryOut" class="hint" style="white-space:pre-wrap;margin:0"></pre>
       </div>
       <div class="card" id="mgCard">
         <h3>Messages from Companion (presets)</h3>

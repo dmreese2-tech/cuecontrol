@@ -1,6 +1,6 @@
 {
   "name": "cuecontrol",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "description": "",
   "main": "src/server.js",
   "directories": {

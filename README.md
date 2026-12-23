@@ -198,3 +198,21 @@ Fixed: the up and down arrows in the Cues tab saved the new order but the list d
 
 - Setup, Status from Companion, Sound now has two optional fields: Next cue number and Next cue name. Point them at the playhead variables of your QLab module (for the QLab modules that offer them, `n_num` and `n_name`; choose them from Companion's variable list). The Sound box then shows Playing and, in amber, Next, so the crew can see what is selected before it fires and fix it in time.
 - The Neo box still shows the last cue fired: Neo's OSC output does not report its pending cue.
+
+## 1.7.0 Drive the Upstage Prompter and Cue Flash
+
+CueControl can now run the other Upstage screens from the same GO: the Upstage Prompter (iPad teleprompter) and Cue Flash (the performer message display). Both are optional and off by default. Like Companion, they never hold up a GO: every call is sent in the background with a short timeout, and a screen that is off or unreachable only turns its status light red.
+
+Setup, Prompter and Cue Flash:
+
+- **Prompter:** run the Prompter server on the booth network (Start Prompter Server), open the prompter on the iPad from that server, and type the 8 letter room code the iPad shows. Default port 8420. Choose what every GO, Back and Reset sends (for example Next section on GO, Previous section on Back, Back to the top on Reset). The online Prompter on apps.upstage.systems only obeys its own phone remote, so show control goes through the server.
+- **Send the show script to the Prompter:** sends the prompt book (Run show, Show script beside cues) as the Prompter's script. Act and scene lines become Prompter sections, so `next`, `prev` and `section 3` step through scenes. Tick Show cue numbers to put `[L4 Sunrise]` markers in it.
+- **Cue Flash:** the Cue Flash address (port 3000 unless changed) and its token if it was started with `CUEFLASH_TOKEN`. Tick Show every cue on GO to send a message from a template (`{label} {name}`, also `{notes}`, `{dept}`, `{scene}`), for all departments or one. Look (dark, light, urgent), flash, clear after seconds, and Clear the display on Reset.
+- **Test** checks that each screen answers (and for the Prompter, that an iPad is showing that room). **Send now** tries a command or message straight away. **Dry run** logs the calls without sending them.
+
+Per cue (Cue list, selected cue; the fields appear once a screen is switched on):
+
+- **Prompter command on GO:** `play`, `pause`, `toggle`, `stop`, `top`, `end`, `next`, `prev`, `section 3`, `forward 3`, `back 3`, `jump 50` (percent), `speed 4`, `faster`, `slower`, `font 60`, `bigger`, `smaller`, `mirror on`, `flip off`, `band on`, `countdown 3`. A cue's own command replaces the every-GO command. Cues inside a group send only their own commands.
+- **Cue Flash on GO:** show a message (up to 80 characters), start a countdown (seconds and a label), clear the display, or, when every-GO messages are on, skip this cue.
+
+What is sent: Prompter `GET http://<server>:8420/api/<ROOM>/<command>[/<value>]` and `POST /api/<ROOM>/script`; Cue Flash `POST /api/flash`, `/api/timer` and `/api/clear` with the `x-cueflash-token` header when a token is set. Only the primary node sends. Settings are saved in the show file.

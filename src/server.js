@@ -11,6 +11,7 @@ const { buildMap, mapCsv, labelled } = require('./cuemap');
 const { parseButtons, buttonsCsv, scriptLines, pdfText } = require('./importer');
 const { Store } = require('./store');
 const { Companion } = require('./companion');
+const outputsLib = require('./outputs');
 const { Devices } = require('./devices');
 const { Cluster } = require('./cluster');
 const { importCues, exportCsv, parseScenes, resolveSceneRef, exportScenesCsv } = require('./importer');
@@ -129,6 +130,14 @@ function createApp({
     wire();
   };
   const companion = new Companion(() => engine.show.companion, fetchImpl);
+  // Optional Upstage screens: the Prompter (teleprompter) and Cue Flash. Same rule as Companion: never in the way of GO.
+  const outputs = new outputsLib.Outputs(() => engine.show.outputs, fetchImpl);
+  const outputExtra = (cue) => {
+    const d = engine.dept(cue.dept);
+    const sceneId = cue.scene || engine.sceneIdAt(engine.cues.indexOf(cue));
+    const sc = (engine.show.scenes || []).find((x) => x.id === sceneId);
+    return { dept: d ? d.name : '', scene: sc ? `${sc.number || ''} ${sc.title || ''}`.trim() : '' };
+  };
   const poller = new StatusPoller({ getCfg: () => migrateNeo(engine.show.status || (engine.show.status = defaultStatus())), getCompanion: () => engine.show.companion, isPrimary: () => cluster.isPrimary, fetchImpl });
 
   // ---- middleware
@@ -228,7 +237,7 @@ function createApp({
     const snap = engine.snapshot();
     const { show } = snap;
     if (who.kind === 'admin') {
-      return { ...snap, status: poller.view(), show: { ...snap.show, script: { rev: (engine.show.script || {}).rev || 0, count: engine.scriptLines.length } }, role: 'admin', manualPending: pending(), node: nodeInfo(), currentId: snap.current && snap.current.id, standbyId: snap.standby && snap.standby.id, companionStatus: companion.status, shows: store.list() };
+      return { ...snap, status: poller.view(), show: { ...snap.show, script: { rev: (engine.show.script || {}).rev || 0, count: engine.scriptLines.length } }, role: 'admin', manualPending: pending(), node: nodeInfo(), currentId: snap.current && snap.current.id, standbyId: snap.standby && snap.standby.id, companionStatus: companion.status, outputStatus: outputs.status, shows: store.list() };
     }
     const dev = deviceOf(who);
     const base = { name: show.name, mode: show.mode, departments: show.departments, scenes: show.scenes };
@@ -302,6 +311,7 @@ function createApp({
       // Back and Reset can press Companion buttons too (Setup, Companion). Primary only, and never in the way of the action itself.
       if ((e.type === 'back' || e.type === 'reset') && cluster.isPrimary) {
         try { companion.fireList(e.type === 'back' ? engine.show.companion.onBack : engine.show.companion.onReset, { id: e.type, label: e.type === 'back' ? 'Back' : 'Reset' }); } catch (err) { broadcastAdmin({ type: 'companion-result', ok: false, error: err.message }); }
+        try { if (e.type === 'back') outputs.back(); else outputs.reset(); } catch (err) { broadcastAdmin({ type: 'output-result', ok: false, error: err.message }); }
       }
     });
     engine.on('fire', (cue, meta) => {
@@ -312,12 +322,16 @@ function createApp({
       });
       // Companion is optional and asynchronous: it can never delay or break GO.
       try { companion.fire(cue); } catch (err) { broadcastAdmin({ type: 'companion-result', ok: false, error: err.message }); }
+      // Prompter and Cue Flash: primary only, asynchronous, never in the way of GO.
+      if (cluster.isPrimary) { try { outputs.fireCue(cue, meta || {}, outputExtra(cue)); } catch (err) { broadcastAdmin({ type: 'output-result', ok: false, error: err.message }); } }
     });
   }
 
   useEngine(store.exists(showName) ? store.load(showName) : blankShow(showName));
   companion.on('result', (r) => broadcastAdmin({ type: 'companion-result', ...r }));
   companion.on('status', () => broadcastAdmin({ type: 'state', state: viewFor({ kind: 'admin' }) }));
+  outputs.on('result', (r) => broadcastAdmin({ type: 'output-result', ...r }));
+  outputs.on('status', () => broadcastAdmin({ type: 'state', state: viewFor({ kind: 'admin' }) }));
 
   // ---- routes
   const h = (level, fn, opts = {}) => async (req, res) => {
@@ -574,6 +588,46 @@ function createApp({
   app.post('/api/companion/test', h('admin', () => companion.test(engine.show.companion.pushVariables ? Object.keys(vars()) : []), ok));
   app.get('/api/companion/dryrun', h('admin', () => ({ calls: companion.dryLog }), ok));
 
+  // Upstage Prompter and Cue Flash settings (optional outputs)
+  app.put('/api/outputs/prompter', h('admin', (req) => {
+    const o = engine.show.outputs;
+    o.prompter = outputsLib.normalizePrompterSettings(o.prompter, req.body || {});
+    engine.changed('outputs');
+    return o.prompter;
+  }));
+  app.put('/api/outputs/cueflash', h('admin', (req) => {
+    const o = engine.show.outputs;
+    const b = { ...(req.body || {}) };
+    if (b.everyGoDept && !engine.dept(b.everyGoDept)) throw new Error(`Unknown department "${b.everyGoDept}"`);
+    o.cueflash = outputsLib.normalizeFlashSettings(o.cueflash, b);
+    engine.changed('outputs');
+    return o.cueflash;
+  }));
+  app.post('/api/outputs/:target/test', h('admin', (req) => {
+    if (!['prompter', 'cueflash'].includes(req.params.target)) throw Object.assign(new Error('Unknown output'), { status: 404 });
+    return outputs.test(req.params.target);
+  }, ok));
+  // Send one Prompter command or Cue Flash message now, from Setup. Works with the output switched off, so it can be tried first.
+  app.post('/api/outputs/prompter/send', h('admin', async (req) => {
+    outputsLib.parsePrompterCommand((req.body || {}).command); // a plain error for a typo
+    return outputs.prompter((req.body || {}).command, { id: 'test', label: 'Test' }, { force: true });
+  }, ok));
+  app.post('/api/outputs/cueflash/send', h('admin', async (req) => {
+    const b = req.body || {};
+    const action = b.action === 'clear' ? { action: 'clear' } : outputsLib.normalizeFlashCue({ action: b.action || 'flash', ...b });
+    return outputs.cueflash(action, { id: 'test', label: 'Test' }, { force: true });
+  }, ok));
+  // The show's prompt book, sent to the Prompter as its script. Act and scene lines become Prompter sections.
+  app.post('/api/outputs/prompter/script', h('admin', async () => {
+    const p = engine.show.outputs.prompter;
+    const isHead = (t) => /^\s*(act|scene|prologue|epilogue|interlude|intermission)\b/i.test(t);
+    const text = outputsLib.scriptForPrompter(engine.scriptLines, engine.cues, { withCues: !!p.scriptCues, isHead });
+    const r = await outputs.sendScript(engine.show.name, text);
+    if (!r.ok) throw new Error(r.error);
+    return { ok: true, words: (r.data && r.data.words) || 0 };
+  }, ok));
+  app.get('/api/outputs/dryrun', h('admin', () => ({ calls: outputs.dryLog }), ok));
+
   app.get('/api/inbound/log', h('admin', () => ({ calls: inboundLog }), ok));
 
   // Crew devices
@@ -641,7 +695,7 @@ function createApp({
   app.post('/peer/promote', peer((b) => cluster.handlePromote(b)));
 
   return {
-    app, server, wss, companion, poller, store, devices, cluster, showsDir, checkForUpdate,
+    app, server, wss, companion, outputs, poller, store, devices, cluster, showsDir, checkForUpdate,
     get engine() { return engine; },
     get logEntries() { return logEntries; },
     start: () => { poller.start(); return cluster.start(); }, // call after server.listen

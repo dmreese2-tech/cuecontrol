@@ -31,6 +31,8 @@ function connect() {
     if (m.type === 'status' && S) { S.status = m.status; statusAt = Date.now(); renderStatus(); }
     if (m.type === 'companion-result' && m.dry) toast(`DRY RUN ${m.label || ''}: ${m.method} ${m.url}`, true);
     else if (m.type === 'companion-result' && !m.ok) toast(`Companion ${m.label || ''}: ${m.error}`);
+    if (m.type === 'output-result' && m.dry) toast(`DRY RUN ${m.target === 'prompter' ? 'Prompter' : 'Cue Flash'} ${m.label || ''}: ${m.method} ${m.url}`, true);
+    else if (m.type === 'output-result' && !m.ok) toast(`${m.target === 'prompter' ? 'Prompter' : m.target === 'cueflash' ? 'Cue Flash' : 'Screen'} ${m.label || ''}: ${m.error}`);
     if (m.type === 'log-reset') { LOG = m.entries; renderLog(); }
     if (m.type === 'devices') renderDevices(m.devices);
     if (m.type === 'log') { LOG.push(m.entry); renderLog(); }
@@ -47,6 +49,19 @@ const cueHtml = (c, big) => {
     `<div class="cuename">${esc((dept(c.dept) || {}).name)}${c.fadeSec ? ` · fade ${esc(c.fadeSec)}s` : ''}</div>` +
     (c.notes ? `<div class="notes">${esc(c.notes)}</div>` : '');
 };
+// ---- Prompter and Cue Flash status pills (shown only when switched on)
+function renderOutPills() {
+  const o = S.show.outputs || {}, st = S.outputStatus || {};
+  [['ppStatus', 'prompter', 'Prompter'], ['cfStatus', 'cueflash', 'Cue Flash']].forEach(([id, k, name]) => {
+    const el = $(id), on = o[k] && o[k].enabled, s = st[k] || {};
+    el.style.display = on ? '' : 'none';
+    if (!on) return;
+    el.textContent = `${name}${o[k].dryRun ? ' dry run' : s.state === 'error' ? ' error' : s.state === 'ok' ? ' ok' : ' on'}`;
+    el.className = `pill ${o[k].dryRun ? '' : s.state || ''}`;
+    el.title = s.state === 'error' ? (s.lastError || '') : '';
+  });
+}
+
 // ---- render
 function render() {
   if (!S) return;
@@ -59,6 +74,7 @@ function render() {
     if (cs.state === 'ok' && miss.length) { co.textContent = `Companion ok · ${miss.length} variable${miss.length > 1 ? 's' : ''} to create`; co.className = 'pill warn'; co.title = `Create these custom variables in Companion: ${miss.join(', ')}`; }
     else { co.textContent = `Companion ${cs.state === 'error' ? 'error' : cs.state === 'ok' ? 'ok' : 'on'}`; co.className = `pill ${cs.state}`; co.title = cs.state === 'error' ? (cs.lastError || '') : ''; }
   }
+  renderOutPills();
 
   const locked = show.mode === 'show';
   $('modeBtn').textContent = locked ? 'SHOW MODE (locked)' : 'EDIT MODE';
@@ -122,6 +138,42 @@ function renderEditor() {
   $('cueDel').disabled = lock || !selCue;
   if (!typing($('cueForm'))) renderCueForm(lock);
 }
+// Prompter and Cue Flash fields of the selected cue. Shown only when that screen is switched on in Setup.
+function outputFields(c) {
+  const o = S.show.outputs || {};
+  let h = '';
+  if (o.prompter && o.prompter.enabled) {
+    h += `<label>Prompter command on GO</label><input data-f="prompter" list="ppCmds" value="${esc(c.prompter || '')}" placeholder="${o.prompter.onGo ? `(every GO sends: ${esc(o.prompter.onGo)})` : 'none, or e.g. next, section 3, play'}">` +
+      '<datalist id="ppCmds"><option value="next"><option value="prev"><option value="play"><option value="pause"><option value="toggle"><option value="top"><option value="section 1"><option value="speed 4"><option value="forward 3"></datalist>';
+  }
+  if (o.cueflash && o.cueflash.enabled) {
+    const f = c.cueflash || {}, a = f.action || '';
+    const opt = (v, t) => `<option value="${v}" ${a === v ? 'selected' : ''}>${t}</option>`;
+    h += '<label>Cue Flash on GO</label><div class="row" style="margin-top:0">' +
+      `<select data-cf="action" style="flex:1">${opt('', o.cueflash.everyGo ? 'Every-GO message (Setup)' : 'Nothing')}${opt('flash', 'Show a message')}${opt('timer', 'Start a countdown')}${opt('clear', 'Clear the display')}${o.cueflash.everyGo ? opt('skip', 'Nothing for this cue') : ''}</select></div>` +
+      '<div id="cfCueMore"></div>';
+  }
+  return h;
+}
+function cueFlashMore(a, f) {
+  if (a !== 'flash' && a !== 'timer') return '';
+  const m = f.mode || '';
+  const mopt = (v, t) => `<option value="${v}" ${m === v ? 'selected' : ''}>${t}</option>`;
+  return `<input data-cf="message" maxlength="${a === 'timer' ? 40 : 80}" value="${esc(f.message || '')}" placeholder="${a === 'timer' ? 'Label, like TIME LEFT' : 'Message, like Places for Act 2'}">` +
+    '<div class="row">' +
+    (a === 'timer' ? `<label class="hint">Seconds</label><input data-cf="seconds" type="number" min="1" max="5999" value="${esc(f.seconds || '')}" style="width:90px">` : `<label class="hint">Clear after</label><input data-cf="clearAfter" type="number" min="0" max="3600" value="${esc(f.clearAfter || '')}" placeholder="Setup" style="width:80px"><span class="hint">s</span>`) +
+    `<select data-cf="mode" style="flex:1">${mopt('', 'Look from Setup')}${mopt('dark', 'Dark')}${mopt('light', 'Light')}${mopt('urgent', 'Urgent (red)')}</select>` +
+    `<label><input data-cf="flash" type="checkbox" ${f.flash ? 'checked' : ''}> Flash</label></div>` +
+    (a === 'flash' ? '<div class="hint">Saved when you leave the message box.</div>' : '');
+}
+// A new Flash or Countdown choice needs its text before it can be saved.
+function renderCueFormAction(a) {
+  const box = $('cfCueMore'); if (!box) return;
+  box.innerHTML = cueFlashMore(a, {});
+  const m = box.querySelector('[data-cf=message]'); if (m && a === 'flash') m.focus();
+  if (a === 'timer') { const sec = box.querySelector('[data-cf=seconds]'); if (sec) sec.focus(); }
+}
+
 function renderCueForm(lockArg) {
   const { show } = S;
   const lock = lockArg === undefined ? (show.mode === 'show' || !S.node.inControl) : lockArg;
@@ -140,11 +192,25 @@ function renderCueForm(lockArg) {
     `<label>In group</label><select data-f="parent">${groups}</select>` +
     `<div class="two"><div><label>Act starts here</label><input data-f="actStart" value="${esc(c.actStart || '')}" placeholder="Act 1"></div>` +
     `<div class="chk" style="align-self:end"><input data-f="actEnd" id="cfActEnd" type="checkbox" ${c.actEnd ? 'checked' : ''}><label for="cfActEnd">Act ends here</label></div></div>` +
-    `<label>Companion buttons pressed on GO</label><button class="btn coedit" style="width:100%">${(c.actions || []).length ? `▸ ${c.actions.length} button${c.actions.length > 1 ? 's' : ''} (edit)` : '+ Add buttons'}</button>`;
+    `<label>Companion buttons pressed on GO</label><button class="btn coedit" style="width:100%">${(c.actions || []).length ? `▸ ${c.actions.length} button${c.actions.length > 1 ? 's' : ''} (edit)` : '+ Add buttons'}</button>` +
+    outputFields(c);
+  const more = $('cfCueMore');
+  if (more) more.innerHTML = cueFlashMore((c.cueflash || {}).action || '', c.cueflash || {});
   $('cueForm').querySelectorAll('input,select,textarea,button').forEach((el) => { if (lock) el.disabled = true; });
 }
 $('cueForm').addEventListener('change', async (e) => {
-  const f = e.target.dataset.f; const id = $('cueForm').dataset.id;
+  const id = $('cueForm').dataset.id;
+  if (e.target.dataset.cf && id) { // Cue Flash fields are saved together
+    const q = (k) => $('cueForm').querySelector(`[data-cf=${k}]`);
+    const action = q('action').value;
+    const body = action ? { action, message: q('message') ? q('message').value : '', mode: q('mode') ? q('mode').value : '', flash: q('flash') ? q('flash').checked : false, clearAfter: q('clearAfter') ? q('clearAfter').value : 0, seconds: q('seconds') ? q('seconds').value : 0 } : null;
+    if (body && (action === 'flash' || action === 'timer') && e.target === q('action')) { renderCueFormAction(action); return; }
+    if (body && ((action === 'flash' && !body.message.trim()) || (action === 'timer' && !Number(body.seconds)))) return; // wait for the text or the seconds
+    try { await api('PATCH', `/api/cues/${id}`, { cueflash: body }); } catch (err) { toast(err.message); }
+    renderEditor();
+    return;
+  }
+  const f = e.target.dataset.f;
   if (!f || !id) return;
   try {
     let v = e.target.value;
@@ -216,12 +282,24 @@ $('editlist').addEventListener('drop', (e) => {
 $('editlist').addEventListener('dragend', () => { clearDrop(); dragId = null; });
 
 let setupBuilt = false;
+// Select a value, adding it as a choice first if it was typed elsewhere (like "section 2").
+function setSel(sel, v) {
+  if (![...sel.options].some((o) => o.value === v)) { const op = document.createElement('option'); op.value = v; op.textContent = v; sel.appendChild(op); }
+  sel.value = v;
+}
 function renderSetup() {
   const focused = document.activeElement && $('setup').contains(document.activeElement);
   $('showpick').innerHTML = S.shows.map((n) => `<option>${esc(n)}</option>`).join('');
   if (focused && setupBuilt) return;
   const c = S.show.companion;
   $('coDry').checked = !!c.dryRun; $('coPush').checked = !!c.pushVariables; $('coOn').checked = c.enabled; $('coHost').value = c.host; $('coPort').value = c.port; $('coMode').value = c.apiMode || 'location';
+  const o = S.show.outputs || {}, pp = o.prompter || {}, cf = o.cueflash || {};
+  $('ppOn').checked = !!pp.enabled; $('ppDry').checked = !!pp.dryRun; $('ppHost').value = pp.host || ''; $('ppPort').value = pp.port || ''; $('ppRoom').value = pp.room || '';
+  setSel($('ppOnGo'), pp.onGo || ''); setSel($('ppOnBack'), pp.onBack || ''); setSel($('ppOnReset'), pp.onReset || ''); $('ppScriptCues').checked = !!pp.scriptCues;
+  $('cfOn').checked = !!cf.enabled; $('cfDry').checked = !!cf.dryRun; $('cfHost').value = cf.host || ''; $('cfPort').value = cf.port || ''; $('cfToken').value = cf.token || '';
+  $('cfEvery').checked = !!cf.everyGo; $('cfTpl').value = cf.template || ''; $('cfMode').value = cf.mode || 'dark'; $('cfBlink').checked = !!cf.flash; $('cfClear').value = cf.clearAfter || ''; $('cfReset').checked = cf.onReset === 'clear';
+  $('cfEveryDept').innerHTML = '<option value="">for all departments</option>' + S.show.departments.map((d) => `<option value="${esc(d.id)}">for ${esc(d.name)} only</option>`).join('');
+  $('cfEveryDept').value = cf.everyGoDept || '';
   $('deptlist').innerHTML = '<tr><th>Id</th><th>Name</th><th>Prefix</th><th></th></tr>' + S.show.departments.map((d) =>
     `<tr><td><input value="${esc(d.id)}"></td><td><input value="${esc(d.name)}"></td><td><input value="${esc(d.prefix)}" style="width:70px"></td><td><button class="btn rmdept">✕</button></td></tr>`).join('');
   setupBuilt = true;
@@ -536,6 +614,45 @@ $('coTest').onclick = async () => {
   if (r.ok && r.missing && r.missing.length) out.push(`<span style="color:var(--us-accent-text)">Create ${r.missing.length} custom variable${r.missing.length > 1 ? 's' : ''} in Companion (Variables, Custom variables), exactly: <code>${r.missing.map(esc).join('</code>, <code>')}</code>. Companion cannot create them for CueControl. Until then those values are not pushed.</span>`);
   else if (r.ok && r.missing) out.push('All pushed custom variables exist.');
   $('coTestOut').innerHTML = out.join('<br>');
+};
+
+// ---- Prompter and Cue Flash settings
+const ppBody = () => ({ enabled: $('ppOn').checked, dryRun: $('ppDry').checked, host: $('ppHost').value, port: $('ppPort').value, room: $('ppRoom').value, onGo: $('ppOnGo').value, onBack: $('ppOnBack').value, onReset: $('ppOnReset').value, scriptCues: $('ppScriptCues').checked });
+const cfBody = () => ({ enabled: $('cfOn').checked, dryRun: $('cfDry').checked, host: $('cfHost').value, port: $('cfPort').value, token: $('cfToken').value, everyGo: $('cfEvery').checked, everyGoDept: $('cfEveryDept').value, template: $('cfTpl').value, mode: $('cfMode').value, flash: $('cfBlink').checked, clearAfter: $('cfClear').value, onReset: $('cfReset').checked ? 'clear' : '' });
+const outMsg = (id, text, bad) => { $(id).textContent = text; $(id).style.color = bad ? 'var(--us-danger-text)' : ''; };
+$('ppSave').onclick = () => api('PUT', '/api/outputs/prompter', ppBody()).then(() => { outMsg('ppMsg', ''); toast('Prompter settings saved', true); }).catch(() => {});
+$('cfSave').onclick = () => api('PUT', '/api/outputs/cueflash', cfBody()).then(() => { outMsg('cfMsg', ''); toast('Cue Flash settings saved', true); }).catch(() => {});
+$('ppTest').onclick = async () => {
+  try {
+    await api('PUT', '/api/outputs/prompter', ppBody());
+    const r = await api('POST', '/api/outputs/prompter/test');
+    if (!r.ok) return outMsg('ppMsg', r.error, true);
+    outMsg('ppMsg', r.online ? `Prompter server reached. The iPad is online${r.sections ? `, section ${r.section} of ${r.sections}` : ''}${r.playing ? ', playing' : ''}.` : 'Prompter server reached, but no iPad is showing that room code right now.', !r.online);
+  } catch { /* shown by api() */ }
+};
+$('cfTest').onclick = async () => {
+  try {
+    await api('PUT', '/api/outputs/cueflash', cfBody());
+    const r = await api('POST', '/api/outputs/cueflash/test');
+    if (!r.ok) return outMsg('cfMsg', r.error, true);
+    outMsg('cfMsg', `Cue Flash ${r.version} reached. ${r.displays ? `${r.displays} display${r.displays > 1 ? 's' : ''} open.` : 'No display is open yet.'}`, !r.displays);
+  } catch { /* shown by api() */ }
+};
+$('ppSend').onclick = async () => {
+  try { const r = await api('POST', '/api/outputs/prompter/send', { command: $('ppCmd').value }); if (r) outMsg('ppMsg', r.ok ? `Sent ${r.sent || ''}${r.dry ? ' (dry run)' : ''}` : `Not sent: ${r.error}`, !r.ok); } catch { /* shown */ }
+};
+$('ppScript').onclick = async () => {
+  try { await api('PUT', '/api/outputs/prompter', ppBody()); const r = await api('POST', '/api/outputs/prompter/script'); outMsg('ppMsg', `Script sent to the Prompter (${r.words} words).`); } catch { /* shown */ }
+};
+$('cfSend').onclick = async () => {
+  try { const r = await api('POST', '/api/outputs/cueflash/send', { action: 'flash', message: $('cfSendText').value, mode: $('cfMode').value, flash: $('cfBlink').checked, clearAfter: $('cfClear').value }); if (r) outMsg('cfMsg', r.ok ? `Sent${r.dry ? ' (dry run)' : ''}` : `Not sent: ${r.error}`, !r.ok); } catch { /* shown */ }
+};
+$('cfSendClear').onclick = async () => {
+  try { const r = await api('POST', '/api/outputs/cueflash/send', { action: 'clear' }); if (r) outMsg('cfMsg', r.ok ? 'Display cleared' : `Not cleared: ${r.error}`, !r.ok); } catch { /* shown */ }
+};
+$('outDryShow').onclick = async () => {
+  const r = await api('GET', '/api/outputs/dryrun');
+  $('outDryOut').textContent = r.calls.length ? r.calls.slice(-20).map((c) => `${new Date(c.t).toLocaleTimeString()} ${c.target === 'prompter' ? 'Prompter' : 'Cue Flash'} ${c.method} ${c.url}${c.body ? ` ${c.body}` : ''}`).join('\n') : 'No dry-run calls yet.';
 };
 
 $('impFile').onchange = async (e) => { if (e.target.files[0]) $('impText').value = await e.target.files[0].text(); };
