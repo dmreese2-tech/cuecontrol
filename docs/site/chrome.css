@@ -14,3 +14,16 @@
 .uc-footer img{display:block;width:56px;height:auto}
 .uc-name{font-family:"Oswald","Arial Narrow",sans-serif;text-transform:uppercase;font-size:20px;line-height:24px;font-weight:600;color:#EDEFF2}
 html{overflow-y:scroll}
+.uc-menu{display:none;align-items:center;gap:8px;box-sizing:border-box;min-height:44px;padding:0 12px;background:transparent;color:#EDEFF2;border:1px solid #2A323C;border-radius:4px;cursor:pointer;font-family:"Oswald","Arial Narrow",sans-serif;text-transform:uppercase;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.12em;touch-action:manipulation}
+.uc-header a:focus-visible,.uc-menu:focus-visible{outline:2px solid #E8A33D;outline-offset:1px}
+@media (max-width:679px){
+.uc-has-menu{position:relative;z-index:50}
+.uc-has-menu .uc-wrap{flex-wrap:nowrap}
+.uc-has-menu .uc-menu{display:inline-flex}
+.uc-has-menu .uc-nav{display:none}
+.uc-has-menu.uc-open .uc-nav{display:flex;flex-direction:column;gap:0;position:absolute;top:100%;right:16px;min-width:200px;padding:4px;background:#12161B;border:1px solid #3C4A58;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.uc-has-menu.uc-open .uc-nav a{border:0;border-left:2px solid transparent;border-radius:4px}
+.uc-has-menu.uc-open .uc-nav a:hover{background:#1A2027}
+.uc-has-menu.uc-open .uc-nav a[aria-current="page"]{border-left-color:#E8A33D}
+}
+@media (max-width:399px){.uc-has-menu .uc-logo img{width:141px;height:40px}}
