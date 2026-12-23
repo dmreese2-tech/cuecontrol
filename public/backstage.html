@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CueControl Backstage</title>
+<link rel="apple-touch-icon" href="brand/cc-app-icon-180.png"><link rel="icon" type="image/svg+xml" href="brand/cc-app-icon.svg">
+<link rel="stylesheet" href="brand/theme.css">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--us-bg); }
+  #wall { width:1920px; height:1080px; transform-origin:0 0; display:flex; flex-direction:column; box-sizing:border-box; color:var(--us-text); font-family:var(--us-font-sans); }
+  header { display:flex; align-items:center; gap:40px; padding:0 48px; height:110px; background:var(--us-bg-raised); border-bottom:2px solid var(--us-border); flex:none; }
+  header .brand img { height:60px; }
+  .big40 { font-family:var(--us-font-display); font-weight:600; font-size:40px; letter-spacing:.04em; text-transform:uppercase; }
+  .stat { text-align:right; } .stat .k { font-family:var(--us-font-display); font-size:20px; letter-spacing:.12em; color:var(--us-text-muted); text-transform:uppercase; }
+  .stat .v { font-family:var(--us-font-mono); font-size:44px; font-weight:500; }
+  #msg { display:none; align-items:center; gap:24px; padding:20px 48px; background:var(--us-accent-dim); border-bottom:3px solid var(--us-accent); flex:none; }
+  #msg .k { font-family:var(--us-font-display); font-size:24px; letter-spacing:.12em; color:var(--us-accent-text); }
+  #msg .t { font-size:48px; font-weight:600; }
+  #conn { display:none; padding:14px 48px; background:var(--us-danger-dim); border-bottom:3px solid var(--us-danger); color:var(--us-danger-text); font-family:var(--us-font-display); font-size:34px; letter-spacing:.08em; flex:none; }
+  main { flex:1; display:flex; gap:32px; padding:22px 48px 18px; min-height:0; overflow:hidden; }
+  .col { display:flex; flex-direction:column; gap:18px; min-width:0; min-height:0; }
+  .panel { background:var(--us-surface); border:3px solid var(--us-border-strong); border-radius:8px; padding:16px 28px; }
+  .panel .k { font-family:var(--us-font-display); font-size:24px; letter-spacing:.12em; text-transform:uppercase; color:var(--us-text-muted); }
+  .panel .v { font-family:var(--us-font-display); text-transform:uppercase; font-weight:600; line-height:1.1; margin-top:6px; }
+  .panel .s { font-size:28px; margin-top:6px; }
+  .now { background:var(--us-signal-dim); border-color:var(--us-signal); } .now .k { color:var(--us-signal-text); } .now .v { font-size:60px; }
+  .next .v { font-size:48px; }
+  .todo { flex:1; min-height:0; overflow:hidden; border-color:var(--us-danger); background:var(--us-danger-dim); } .todo .k { color:var(--us-danger-text); } .todo .v { font-size:40px; text-transform:none; font-family:var(--us-font-sans); font-weight:700; }
+  .todo.idle { background:var(--us-surface); border-color:var(--us-border-strong); } .todo.idle .k { color:var(--us-text-muted); } .todo.idle .v { color:var(--us-text-faint); font-size:36px; }
+  ul { list-style:none; margin:0; padding:0; }
+  .up li { display:flex; align-items:center; gap:18px; padding:13px 20px; border-bottom:1px solid var(--us-border); }
+  .up .n { font-family:var(--us-font-mono); font-size:34px; font-weight:500; width:96px; } .up .nm { flex:1; font-size:32px; font-weight:600; } .up .st { font-family:var(--us-font-display); font-size:22px; letter-spacing:.1em; width:170px; text-align:right; color:var(--us-text-muted); }
+  .up li.run .st { color:var(--us-signal-text); } .up li.stb { background:var(--us-accent-dim); } .up li.stb .st { color:var(--us-accent-text); }
+  footer { display:flex; gap:20px; padding:0 48px 22px; flex:none; }
+  .lane { flex:1; min-width:0; border:3px solid var(--us-border-strong); background:var(--us-surface); border-radius:8px; padding:14px 20px; }
+  .lane.hot { border-color:var(--us-accent); background:var(--us-accent-dim); }
+  .lane .h { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:12px; font-family:var(--us-font-display); font-size:26px; letter-spacing:.1em; text-transform:uppercase; }
+  .lane .h .w { color:var(--us-text-muted); font-size:20px; white-space:nowrap; } .lane.hot .h .w { color:var(--us-accent-text); }
+  .lane .n { font-family:var(--us-font-mono); font-size:44px; font-weight:500; margin-top:6px; } .lane .nm { font-size:30px; font-weight:600; line-height:1.15; }
+  .lane.hot .n::before { content:''; display:inline-block; width:14px; height:14px; border-radius:50%; background:var(--us-accent); box-shadow:var(--us-glow-cue); margin-right:14px; vertical-align:8px; animation:us-cue-pulse 2.2s ease-in-out infinite; }
+  @keyframes us-cue-pulse { 0%,100% { opacity:1; } 50% { opacity:.45; } }
+  @media (prefers-reduced-motion: reduce) { .lane.hot .n::before { animation:none; } }
+  #join { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:var(--us-bg); z-index:5; }
+  #join .box { width:560px; } #join input { width:100%; box-sizing:border-box; font-size:24px; padding:14px; margin:8px 0; } #join button { font-size:22px; padding:14px 24px; }
+</style>
+</head>
+<body>
+<div id="join"><div class="panel box"><div class="k">Backstage display</div><div class="v" style="font-size:36px">Join the show</div>
+  <input id="name" value="Backstage display" aria-label="Device name"><input id="code" placeholder="4-digit code" inputmode="numeric" maxlength="4" aria-label="Join code">
+  <button class="btn" id="joinBtn" style="background:var(--us-accent);color:var(--us-on-accent);border-color:transparent">Join</button><div id="err" class="err" style="min-height:1.4em;margin-top:8px"></div></div></div>
+<div id="wall">
+  <header>
+    <div class="brand"><img src="brand/cc-lockup-mono-white.svg" alt="CueControl by Upstage Systems"></div>
+    <div class="big40" id="show">CueControl</div>
+    <div class="big40" id="where" style="color:var(--us-accent-text)"></div>
+    <div style="flex:1"></div>
+    <div class="stat"><div class="k" id="nodek">Node</div><div class="v" id="nodev" style="font-size:30px"></div></div>
+    <div class="stat" style="padding-left:32px;border-left:2px solid var(--us-border)"><div class="k">Clock</div><div class="v" id="clock"></div></div>
+  </header>
+  <div id="conn">NO CONNECTION TO THE BOOTH. THIS SCREEN MAY BE OUT OF DATE.</div>
+  <div id="msg"><span class="k">FROM THE BOOTH</span><span class="t" id="msgt"></span></div>
+  <main>
+    <div class="col" style="flex:1.15">
+      <section class="panel now"><div class="k" id="nowk">Now</div><div class="v" id="now"></div><div class="s" id="nows"></div></section>
+      <section class="panel next" id="nextp"><div class="k">Next on stage</div><div class="v" id="next"></div><div class="s" id="nexts"></div></section>
+      <section class="panel todo idle" id="todo"><div class="k" id="todok">Stage crew</div><div class="v" id="todov"></div><div class="s" id="todos" style="color:var(--us-text-muted)"></div><button id="doneBtn" style="display:none;margin-top:14px;font-family:var(--us-font-display);font-size:34px;letter-spacing:.1em;padding:12px 56px;border-radius:8px;border:0;background:var(--us-accent);color:var(--us-on-accent);cursor:pointer">DONE</button></section>
+    </div>
+    <div class="col" style="flex:1"><section class="panel up" style="padding:0;overflow:hidden"><div class="k" style="padding:20px 20px 8px">Coming up</div><ul id="up"></ul></section></div>
+  </main>
+  <footer id="lanes"></footer>
+</div>
+<script src="backstage.js"></script>
+</body>
+</html>

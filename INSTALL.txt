@@ -1,0 +1,36 @@
+CUECONTROL  |  UPSTAGE SYSTEMS
+Install and start
+=================================
+
+You need Node.js 22 or newer (free, https://nodejs.org, choose LTS). Nothing else.
+
+WINDOWS   Right-click the zip, choose Extract All (do not run anything from inside the zip window).
+          Open the extracted folder and double-click CueControl.vbs. No command window appears. CueControl
+          runs in the background with an icon in the system tray (bottom right, click the ^ if it is hidden).
+          Two ways to look at it on this computer: the DESKTOP window (CueControl in its own window, no tabs
+          or address bar, its own taskbar button; uses Microsoft Edge or Chrome, whichever is installed) or the
+          WEB interface (your normal browser). Phones and other computers always use the web interface.
+          Right-click the tray icon for: Open desktop window, Open in web browser, View log, Restart,
+          Allow through Windows Firewall, Create desktop icons, Quit CueControl. Closing the desktop window
+          does not stop CueControl; use Quit in the tray menu.
+          The first time, it asks once to allow CueControl through the Windows Firewall (needed for Companion
+          and crew phones) and puts two icons on your desktop, CueControl Desktop and CueControl Web, that point at this folder.
+          If you move the folder, run CueControl.vbs from the new place once and the icons follow.
+          Do not run it as Administrator. Start-CueControl.bat still works and shows a window with the
+          messages, which is useful for troubleshooting.
+MAC       Unzip the folder anywhere. Double-click Start-CueControl.command.
+          The first time, macOS may refuse an app from the internet: right-click the file, choose Open, then Open.
+LINUX     ./start.sh
+
+The booth page opens in your browser. The crew join code and phone address are printed in the window.
+Everything needed to run a show is in this folder. It works with no internet.
+The package includes its parts. If a start ever says it is installing, it needs internet that once.
+
+YOUR SHOWS live in the "shows" folder. To move to a newer version, unzip the new version
+and copy your old "shows" folder into it. Do this between shows, never during one.
+
+PRIMARY AND STANDBY: install on two computers and see README.md ("Failover") for the settings.
+
+STOP: right-click the tray icon, Quit CueControl (Windows). On Mac and Linux, close the window.
+
+CueControl is made by Upstage Systems.

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CueControl</title>
+<link rel="apple-touch-icon" href="brand/cc-app-icon-180.png"><link rel="icon" type="image/svg+xml" href="brand/cc-app-icon.svg">
+<script src="brand/theme.js"></script>
+<style>
+  :root { --bg:#111418; --panel:#1b2027; --line:#2c343f; --text:#e8ecf1; --dim:#8b96a5; --go:#22a559; --warn:#e0a526; --bad:#d9534f; --accent:#4da3ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:16px; margin:0; }
+  #showname { color:var(--dim); }
+  nav { display:flex; gap:4px; margin-left:auto; }
+  nav button, button.btn { background:#262d36; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
+  nav button.on { background:var(--accent); color:#04111f; border-color:var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  .pill { font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
+  .pill.ok { color:var(--go); border-color:var(--go); } .pill.error { color:var(--bad); border-color:var(--bad); }
+  main { padding:16px; max-width:1100px; margin:0 auto; }
+  .view { display:none; } .view.on { display:block; }
+  .big { display:grid; grid-template-columns:1fr 1.4fr; gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card h3 { margin:0 0 6px; font-size:12px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase; }
+  .cuebig { font-size:28px; font-weight:700; }
+  .cuename { color:var(--dim); } .notes { color:var(--warn); margin-top:4px; }
+  .standby { border-color:var(--accent); }
+  .controls { display:flex; gap:10px; margin:12px 0; }
+  #go { flex:1; background:var(--go); color:#03140a; font-size:32px; font-weight:800; border:0; border-radius:12px; padding:22px; cursor:pointer; }
+  #go:active { filter:brightness(1.2); }
+  .dtag { display:inline-block; min-width:2.2em; text-align:center; padding:1px 6px; border-radius:5px; background:#2c3745; font-weight:700; font-size:13px; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; color:var(--dim); font-weight:600; padding:6px; border-bottom:1px solid var(--line); }
+  td { padding:3px 4px; border-bottom:1px solid #20262e; vertical-align:middle; }
+  tr.isstandby td { background:#16283a; } tr.iscurrent td { background:#14301f; }
+  tr.clickable { cursor:pointer; }
+  input, select, textarea { background:#0e1216; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 7px; font:inherit; width:100%; }
+  input[type=checkbox] { width:auto; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+  .row label { color:var(--dim); font-size:13px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .toast { position:fixed; bottom:14px; right:14px; background:#2a1d1d; border:1px solid var(--bad); color:#ffb4b0; padding:8px 12px; border-radius:8px; max-width:380px; display:none; z-index:9; }
+  .toast.ok { background:#16281d; border-color:var(--go); color:#9be0b4; }
+  .hint { color:var(--dim); font-size:12px; }
+  #nodebar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:8px 16px; font-weight:700; letter-spacing:.03em; border-bottom:2px solid; }
+  #nodebar.primary { background:#10301d; color:#8ff0b3; border-color:var(--go); }
+  #nodebar.standby { background:#33280c; color:#ffd36b; border-color:var(--warn); }
+  #nodebar.down { background:#3a1514; color:#ffb4b0; border-color:var(--bad); }
+  #nodebar .grow { flex:1; } #nodebar .sub { font-weight:400; opacity:.85; letter-spacing:0; }
+  #nodebar button { font-weight:700; }
+  #nodebar label { font-weight:400; font-size:13px; display:flex; gap:4px; align-items:center; }
+  #linkwarn { background:var(--bad); color:#fff; padding:6px 16px; font-weight:700; display:none; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:20; }
+  #modal .box { background:var(--panel); border:2px solid var(--warn); border-radius:12px; padding:22px; max-width:460px; }
+  #modal h2 { margin:0 0 8px; } #modal .row { margin-top:16px; }
+  @media (max-width:760px){ .big,.grid2{grid-template-columns:1fr;} }
+</style>
+<link rel="stylesheet" href="brand/theme.css">
+<style>
+#runSplit.split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:12px; align-items:start; }
+#scriptBody { position:relative; max-height:62vh; overflow:auto; font-family:var(--us-font-sans); font-size:16px; line-height:1.5; }
+.sl { display:flex; gap:8px; padding:1px 6px; border-left:3px solid transparent; }
+.sl .ln { width:34px; flex:none; text-align:right; color:var(--us-text-faint); font-family:var(--us-font-mono); font-size:12px; cursor:pointer; padding-top:3px; user-select:none; }
+.sl .tx { flex:1; white-space:pre-wrap; }
+.sl.head .tx { font-family:var(--us-font-display); text-transform:uppercase; letter-spacing:.08em; font-weight:600; margin-top:10px; }
+.sl.stby { border-left-color:var(--us-accent); background:var(--us-accent-dim); }
+.sl.cur { border-left-color:var(--us-signal); background:var(--us-signal-dim); }
+.sl .w { cursor:pointer; border-radius:3px; } .sl .w:hover { background:var(--us-surface-hover); }
+.mk { display:inline-block; font-family:var(--us-font-mono); font-size:12px; font-weight:500; padding:0 6px; margin:0 3px; border:1px solid var(--us-text-muted); border-radius:4px; background:var(--us-surface); cursor:pointer; vertical-align:1px; }
+.mk.stby { border-color:var(--us-accent); color:var(--us-accent-text); } .mk.cur { border-color:var(--us-signal); color:var(--us-signal-text); }
+</style>
+<style>
+/* 1.5.0 layout: fixed-height page, options on the left stay put, the cue list scrolls in its own frame on the right */
+html, body { height:100%; }
+body { display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden; }
+header, #nodebar, #linkwarn { flex:none; }
+main { flex:1; min-height:0; width:100%; max-width:none; margin:0; padding:12px 16px; }
+.view.on { height:100%; overflow:auto; }
+#run.view.on, #cues.view.on { display:grid; grid-template-columns:minmax(300px,400px) minmax(0,1fr); gap:12px; overflow:hidden; }
+.paneL { min-height:0; overflow:auto; display:flex; flex-direction:column; gap:12px; padding-right:4px; }
+.paneL > * { flex:none; }
+.paneR { min-height:0; overflow:hidden; }
+#runRight, #runSplit { height:100%; }
+#runSplit { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+#runSplit.split { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:stretch; }
+#runSplit > .card, #editListCard { min-height:0; overflow:auto; margin:0 !important; }
+.listcard { padding:0 10px 10px; height:100%; }
+#editListCard { height:100%; }
+.listcard th { position:sticky; top:0; background:var(--panel); z-index:2; padding-top:10px; }
+#scriptPane { flex-direction:column; }
+#scriptBody { max-height:none; flex:1; min-height:0; }
+#runLeft .controls { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0; position:sticky; top:0; z-index:3; background:var(--bg); padding-bottom:4px; }
+#runLeft #go { grid-column:1 / -1; padding:20px; }
+#runLeft .controls .btn { padding:12px; font-size:16px; font-weight:700; }
+.cuerow { cursor:pointer; }
+.cuerow td { padding:6px 6px; }
+.cuerow.sel td { background:var(--us-accent-dim, #16283a); }
+.cuerow.sel td:first-child { box-shadow:inset 3px 0 0 var(--us-accent, #4da3ff); }
+.cuerow.child td:nth-child(3) { padding-left:22px; }
+.handle { cursor:grab; user-select:none; color:var(--dim); font-size:18px; padding:0 6px; }
+.cuerow.dragging { opacity:.35; }
+.cuerow.dropbefore td { box-shadow:inset 0 3px 0 var(--us-accent, #4da3ff); }
+.cuerow.dropafter td { box-shadow:inset 0 -3px 0 var(--us-accent, #4da3ff); }
+.cuerow.flash td { animation:ccflash 1.1s ease-out; }
+@keyframes ccflash { 0% { background:var(--us-signal-dim, #14301f); box-shadow:inset 0 0 0 2px var(--us-signal, #22a559); } 100% { background:transparent; box-shadow:inset 0 0 0 0 transparent; } }
+#cueForm label { display:block; color:var(--dim); font-size:12px; margin:8px 0 3px; }
+#cueForm .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#cueForm .chk { display:flex; align-items:center; gap:8px; margin:10px 0 0; color:var(--text); font-size:14px; }
+#cueForm .chk label { margin:0; color:var(--text); font-size:14px; display:inline; }
+@media (max-width:900px) {
+  body { overflow:auto; height:auto; display:block; }
+  main { padding:12px; }
+  #run.view.on, #cues.view.on { display:block; overflow:visible; height:auto; }
+  .view.on { height:auto; overflow:visible; }
+  .paneL, .paneR { overflow:visible; }
+  #runRight, #runSplit { height:auto; }
+  .listcard, #editListCard { height:auto; max-height:70vh; }
+  #runSplit.split { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img class="logo-dark" src="brand/cc-lockup-on-dark.svg" alt="CueControl by Upstage Systems"><img class="logo-light" src="brand/cc-lockup-color.svg" alt="CueControl by Upstage Systems"><img class="logo-night" src="brand/cc-lockup-mono-white.svg" alt="CueControl by Upstage Systems"><h1 class="product sr-only">CueControl</h1></div><span id="showname"></span>
+  <span id="coStatus" class="pill">Companion off</span>
+  <button class="btn" id="themeBtn" title="Switch theme: dark, night (red, for backstage), light">THEME</button>
+  <button class="btn" id="modeBtn" title="Show mode locks all editing">EDIT MODE</button>
+  <nav>
+    <button data-view="run" class="on">RUN SHOW</button>
+    <button data-view="cues">CUE LIST</button>
+    <button data-view="log">LOG</button>
+    <button data-view="setup">SETUP</button>
+  </nav>
+</header>
+<div id="nodebar" class="primary"><span id="nodeText"></span><span class="grow"></span><span class="sub" id="nodeSub"></span>
+  <label id="autoWrap" style="display:none"><input type="checkbox" id="autoFo"> Auto failover</label>
+  <button class="btn" id="foBtn" style="display:none"></button></div>
+<div id="linkwarn"></div>
+<div id="coPanel" style="position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:19">
+  <div class="box" style="background:var(--panel);border:2px solid var(--line,#2b323d);border-radius:12px;padding:22px;width:min(760px,94vw);max-height:90vh;overflow:auto">
+    <h2 id="coTitle" style="margin:0 0 4px"></h2>
+    <div class="hint" style="margin-bottom:10px">Pressed in order when this cue is called. Delay is milliseconds after GO. Page, row and column are the button's position in Companion (rows and columns count from 0).</div>
+    <table id="coRows"></table>
+    <div class="row" style="margin-top:10px"><button class="btn" id="coAdd">+ Add button</button><span id="coErr" class="hint" style="color:var(--us-danger-text)"></span></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="coSaveCue" style="background:var(--us-accent);color:var(--us-on-accent);border-color:transparent">Save</button><button class="btn" id="coCancel">Cancel</button></div>
+  </div>
+</div>
+<div id="modal"><div class="box"><h2 id="mTitle"></h2><div id="mBody"></div><div class="row"><button class="btn" id="mYes" style="background:var(--us-accent);color:var(--us-on-accent);border-color:transparent"></button><button class="btn" id="mNo">Cancel (Esc)</button></div></div></div>
+<main>
+  <section id="run" class="view on">
+    <div class="paneL" id="runLeft">
+      <div class="controls">
+        <button id="go">GO</button>
+        <button class="btn" id="back">◀ BACK</button>
+        <button class="btn" id="reset">RESET</button>
+      </div>
+      <div class="card"><h3>Previous</h3><div id="prev">—</div></div>
+      <div class="card"><h3>Current</h3><div id="cur">—</div></div>
+      <div class="card standby"><h3>Standby (next GO)</h3><div id="stby">—</div><div class="hint" style="margin-top:8px" id="upc"></div><div id="crewWait" class="hint" style="margin-top:8px"></div></div>
+      <div class="card">
+        <h3>Message the crew</h3>
+        <div class="row" style="margin-top:0"><input id="msgText" placeholder="Message to crew phones" maxlength="200" style="flex:1 1 100%"><select id="msgDept" style="flex:1"></select><button class="btn" id="msgSend">Send</button></div>
+        <div class="row" id="msgPresets"></div>
+      </div>
+      <div id="statusBox"></div>
+      <div class="row"><a class="btn" style="text-decoration:none" href="/api/script.pdf">Calling script PDF</a><button class="btn" id="scriptToggle">Show script beside cues</button><span class="hint" id="scriptHint"></span></div>
+      <div class="hint">Keys: Space = GO · Backspace = BACK · Shift+R = RESET · Shift+F = failover · Click a cue in the list to set standby (it does not fire).</div>
+    </div>
+    <div class="paneR" id="runRight">
+      <div id="runSplit"><div class="card listcard" id="runListCard"><table id="runlist"></table></div>
+        <div class="card" id="scriptPane" style="display:none">
+          <div class="row" id="anchorBar"><label class="hint">Anchor cue</label><select id="anchorCue" style="flex:1"></select><button class="btn" id="anchorClear">Remove its anchor</button></div>
+          <div class="hint" id="anchorHelp">Click a line number to anchor the cue to that line. Click a word to anchor it to that word.</div>
+          <div id="scriptBody"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cues" class="view">
+    <div class="paneL" id="cueLeft">
+      <div class="card">
+        <h3>Cue options</h3>
+        <div class="row" style="margin-top:0"><button class="btn" id="addcue" style="background:var(--us-accent);color:var(--us-on-accent)">+ Add cue</button><button class="btn" id="cueDel" title="Delete the selected cue">Delete cue</button></div>
+        <div class="hint">Click a cue in the list to edit it here. Drag the ⠿ handle (or use the arrows) to reorder.</div>
+      </div>
+      <div class="card" id="cueForm"></div>
+    </div>
+    <div class="paneR">
+      <div class="card listcard" id="editListCard"><table id="editlist"></table></div>
+    </div>
+  </section>
+
+  <section id="log" class="view">
+    <div class="row"><a class="btn" style="text-decoration:none" href="/api/log.csv">Export log CSV</a><span class="hint">Every GO, BACK, RESET and standby change, with who did it.</span></div>
+    <div class="card"><h3>Performance report (latest run)</h3><div class="row"><button class="btn" id="repRefresh">Refresh</button><a class="btn" style="text-decoration:none" href="/api/report.csv">Export report CSV</a><a class="btn" style="text-decoration:none" href="/api/report.pdf">Report PDF</a><span class="hint">Mark an "Act start" cue and an "Act end" cue in the cue list.</span></div><div id="report"></div></div>
+    <div class="card" style="margin-top:12px"><table id="loglist"></table></div>
+  </section>
+
+  <section id="setup" class="view">
+    <div class="grid2">
+      <div class="card">
+        <h3>Show</h3>
+        <div class="row"><select id="showpick"></select><button class="btn" id="loadshow">Load</button></div>
+        <div class="row"><input id="newshow" placeholder="New show name"><button class="btn" id="mkshow">Create</button></div>
+        <div class="row"><a class="btn" style="text-decoration:none" href="/api/export.csv">Export CSV</a><a class="btn" style="text-decoration:none" href="/api/export.json">Export JSON</a></div>
+        <p class="hint">Shows are plain JSON files in the <code>shows/</code> folder.</p>
+      </div>
+      <div class="card">
+        <h3>Companion (optional)</h3>
+        <div class="row"><label><input type="checkbox" id="coOn"> Enabled</label><label><input type="checkbox" id="coPush"> Push current/standby to custom variables</label></div>
+        <div class="row"><label><input type="checkbox" id="coDry"> Dry run (log Companion calls, send nothing)</label><button class="btn" id="dryShow">Show dry-run calls</button></div>
+        <pre id="dryOut" class="hint" style="white-space:pre-wrap;margin:0"></pre>
+        <div class="row"><input id="coHost" placeholder="host" style="flex:2"><input id="coPort" placeholder="port" style="flex:1"></div>
+        <div class="row"><label>API</label><select id="coMode" style="width:auto"><option value="location">Companion 3.2 or newer, including 4.x and 5.x</option><option value="legacy">Companion 2.x (old bank paths, deprecated)</option></select></div>
+        <div class="row"><button class="btn" id="coSave">Save</button><button class="btn" id="coTest">Test</button><span id="coMsg" class="hint"></span></div>
+        <div id="coTestOut" class="hint"></div>
+        <h4 style="margin:12px 0 4px">Buttons pressed by Back and Reset</h4>
+        <p class="muted">Press Companion buttons whenever Back or Reset is used in CueControl, from the booth, a phone or Companion. Back only counts when it actually steps back.</p>
+        <div class="row"><span style="min-width:70px">Back</span><button class="btn" id="coBackEdit"></button><span style="min-width:70px;margin-left:14px">Reset</span><button class="btn" id="coResetEdit"></button></div>
+        <div class="row"><button class="btn" id="mapCheck">Check button names</button><button class="btn" id="mapLabel">Add cue numbers to button names</button><a class="btn" style="text-decoration:none" href="/api/companion/map.csv">Download cue map</a></div>
+        <pre id="mapOut" class="hint" style="white-space:pre-wrap;margin:0"></pre>
+        <details><summary>Button list (<span id="btnCount">0</span>)</summary>
+          <p class="hint">Names for the Companion buttons you use, so cues can pick from a list. Columns: Page, Row, Column, Name (CSV, TSV or JSON). Rows and columns count from 0.</p>
+          <textarea id="btnText" rows="4" placeholder="Page,Row,Column,Name&#10;1,0,0,House lights"></textarea>
+          <div class="row"><input type="file" id="btnFile"><label><input type="checkbox" id="btnAppend"> Add to the list instead of replacing it</label></div>
+          <div class="row"><button class="btn" id="btnSave">Save list</button><button class="btn" id="btnLearn">Add buttons already used by cues</button><a class="btn" style="text-decoration:none" href="/api/companion/buttons.csv">Download list</a></div>
+          <div id="btnMsg" class="hint"></div>
+        </details>
+        <h4 style="margin:12px 0 4px">Companion calls CueControl</h4>
+        <div class="hint">Give each Companion button one of these as an HTTP request (Generic HTTP module, GET or POST). GO, BACK and RESET are the only things this key can do.</div>
+        <div id="inUrls"></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="inLogRefresh">Recent calls from Companion</button></div>
+        <div id="inLog" class="hint"></div>
+        <p class="hint">Cues keep running if Companion is off or unreachable.<br>Inbound: <code>/api/go</code>, <code>/api/back</code>, <code>/api/reset</code> (GET or POST).</p>
+      </div>
+      <div class="card" id="mgCard">
+        <h3>Messages from Companion (presets)</h3>
+        <p class="muted">Save the messages you send often. Each gets a numbered address, so a Companion Generic HTTP button can send it with one press and no typing. They also appear as buttons under the message box on the Run view. To send any text from Companion, use <code>/api/message?key=KEY&amp;text=Standby%20for%20Act%202&amp;dept=lx</code> (leave out <code>dept</code> for everyone).</p>
+        <table id="mgList"></table>
+        <div class="row"><button class="btn" id="mgAdd">+ Preset</button><label class="hint">Address for</label><select id="mgOrigin"></select><button class="btn" id="mgSave" style="background:var(--us-accent);color:var(--us-on-accent)">Save</button><span id="mgMsg" class="hint"></span></div>
+      </div>
+      <div class="card" id="nxCard">
+        <h3>Lighting from the Neo console (OSC)</h3>
+        <p class="muted">Shows the live cue number and name straight from a Vari-Lite Neo, with no Companion needed. It also follows cues fired from the desk. In Neo: System Properties, OSC, tick <b>Enable Open Sound Control (OSC) Interface</b> and <b>Send Cue List Events</b>, set <b>Send IP address</b> to this computer's address (or 127.0.0.1 if Neo runs on the same PC), and set the send port to the one below. When this is on it replaces the Lighting variables above.</p>
+        <label class="row"><input type="checkbox" id="nxOn"> Read the lighting cue from Neo</label>
+        <div class="row"><label class="hint">UDP port</label><input type="number" id="nxPort" min="1" max="65535" style="width:90px"><label class="hint">Only cue list</label><input id="nxList" placeholder="(any, or e.g. Cue List 1)" style="flex:1"></div>
+        <div class="row"><button class="btn" id="nxSave" style="background:var(--us-accent);color:var(--us-on-accent)">Save</button><span id="nxMsg" class="hint"></span></div>
+        <div id="nxLive" class="hint"></div>
+      </div>
+      <div class="card" id="stCard">
+        <h3>Status from Companion (read back)</h3>
+        <p class="muted">Shows Lighting, Sound and Video status on the booth and on crew phones. Write each variable as Companion shows it, like <code>$(vmix:active_input)</code>, or <code>$(custom:lx_cue)</code> for a custom variable. Needs Companion switched on above. Leave a box empty to hide that line.</p>
+        <label class="row"><input type="checkbox" id="stOn"> Read status from Companion</label>
+        <div class="row"><label class="hint">Check every</label><input type="number" id="stPoll" min="250" max="10000" step="250" style="width:90px"><span class="hint">ms</span></div>
+        <h4 style="margin:10px 0 4px">Lighting</h4>
+        <div class="row"><input id="stLxCue" placeholder="Cue number  $(custom:lx_cue)" style="flex:1"><input id="stLxName" placeholder="Cue name  $(custom:lx_name)" style="flex:1"></div>
+        <h4 style="margin:10px 0 4px">Sound</h4>
+        <div class="row"><input id="stSxEffect" placeholder="Sound effect playing  $(qlab:playing)" style="flex:1"></div>
+        <div class="row"><input id="stSxNextNum" placeholder="Next (selected) cue number  $(qlab:n_num)" style="flex:1"><input id="stSxNext" placeholder="Next (selected) cue name  $(qlab:n_name)" style="flex:1"></div>
+        <div class="hint">Next is the cue selected and waiting to fire. In QLab it is the playhead; pick the playhead variables from Companion's variable list.</div>
+        <label class="row"><input type="checkbox" id="stInvert"> The mute variable says ON when the channel is live (reverse it)</label>
+        <table id="stChans"></table>
+        <div class="row"><button class="btn" id="stAddChan">+ Channel</button></div>
+        <h4 style="margin:10px 0 4px">Video (vMix)</h4>
+        <div class="row"><input id="stVxActive" placeholder="Active (program)  $(vmix:active_input)" style="flex:1"><input id="stVxPrev" placeholder="Preview  $(vmix:preview_input)" style="flex:1"></div>
+        <div class="row"><button class="btn" id="stSave" style="background:var(--us-accent);color:var(--us-on-accent)">Save</button><button class="btn" id="stTest">Read now</button><span id="stMsg" class="hint"></span></div>
+        <table id="stOut"></table>
+      </div>
+      <div class="card">
+        <h3>Failover</h3>
+        <div id="foInfo" class="hint"></div>
+        <p class="hint">Set per machine at launch: <code>NODE_NAME</code>, <code>ROLE</code>, <code>PEER</code>, <code>PEER_SECRET</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Crew join</h3>
+        <div class="row"><div id="qr" style="width:170px;height:170px;background:#fff;border-radius:8px"></div>
+          <div><div class="hint">Code (changes every launch)</div><div id="joinCode" style="font-size:32px;font-weight:800;letter-spacing:.1em"></div>
+          <div class="hint" id="joinUrls"></div></div></div>
+        <p class="hint">Phones scan the QR on the same Wi-Fi. New devices join as viewers; promote them below.<br>Companion inbound key: <code id="inKey"></code></p>
+      </div>
+      <div class="card">
+        <h3>Crew devices</h3>
+        <table id="devlist"></table>
+      </div>
+      <div class="card">
+        <h3>Import cues (CSV, TSV or JSON)</h3>
+        <textarea id="impText" rows="6" placeholder="Paste cues, or choose a file"></textarea>
+        <div class="row"><input type="file" id="impFile"><label><input type="checkbox" id="impReplace" checked> Replace existing cues</label></div>
+        <div class="row"><input id="mapName" placeholder="Name column (optional)"><input id="mapDept" placeholder="Department column (optional)"></div>
+        <button class="btn" id="impGo">Import</button>
+      </div>
+      <div class="card">
+        <h3>Scenes from the tech desk (CSV, TSV or JSON)</h3>
+        <p class="muted">Columns: Act, Scene, Title, Notes or Cast, and optionally Start Cue (e.g. L12). Upload alongside cues or on their own.</p>
+        <textarea id="scText" rows="5" placeholder="Paste scene list, or choose a file"></textarea>
+        <div class="row"><input type="file" id="scFile"></div>
+        <button class="btn" id="scGo">Import scenes</button>
+        <div id="scMsg" class="muted"></div>
+        <a href="/api/scenes.csv" class="muted">Export scenes CSV</a>
+      </div>
+      <div class="card">
+        <h3>Software updates (optional)</h3>
+        <p class="muted">Off by default. CueControl never needs the internet to run a show. If you switch this on, it reads one small file from the address you give, a few seconds after start, and only tells you if a newer version exists. It never downloads or installs anything. <span id="updVer"></span></p>
+        <label class="row"><input type="checkbox" id="updOn"> Check for updates when CueControl starts</label>
+        <div class="row"><input type="text" id="updUrl" placeholder="https://example.com/cuecontrol-version.json" style="flex:1"></div>
+        <div class="row"><button class="btn" id="updSave">Save</button><button class="btn" id="updCheck">Check now</button></div>
+        <div id="updMsg" class="muted"></div>
+      </div>
+      <div class="card">
+        <h3>Script (text or PDF)</h3>
+        <p class="muted">Paste the script or choose a .txt or .pdf file. Cues can then be anchored to a line or a word, and the script follows the cue list in the Run view. <span id="scriptInfo"></span></p>
+        <textarea id="scrText" rows="5" placeholder="Paste script text, or choose a file"></textarea>
+        <div class="row"><input type="file" id="scrFile" accept=".txt,.md,.pdf,text/plain,application/pdf"></div>
+        <div class="row"><button class="btn" id="scrGo">Import script</button><button class="btn" id="scrClear">Remove script</button></div>
+        <div id="scrMsg" class="muted"></div>
+      </div>
+      <div class="card">
+        <h3>Departments</h3>
+        <table id="deptlist"></table>
+        <div class="row"><button class="btn" id="addDept">+ Department</button><button class="btn" id="saveDepts">Save departments</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+<script src="status.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
