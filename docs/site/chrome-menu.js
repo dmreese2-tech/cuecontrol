@@ -23,5 +23,8 @@
   nav.addEventListener("click", function (e) { if (e.target.closest("a")) set(false); });
   window.addEventListener("resize", function () { if (window.innerWidth >= 680) set(false); });
   wrap.appendChild(btn);
+  // Only fold the links when this page has the matching chrome.css. With an older
+  // copy (cached, or never updated) the bar stays as it was instead of half changed.
+  if (getComputedStyle(btn).minHeight !== "44px") { btn.remove(); return; }
   header.classList.add("uc-has-menu");
 })();
