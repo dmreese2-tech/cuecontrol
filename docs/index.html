@@ -8,16 +8,25 @@
 <meta name="description" content="CueControl runs a theater show cue by cue for every department: standby and GO from the booth, crew phones, a backstage screen and Bitfocus Companion.">
 <link rel="icon" href="app/brand/cc-app-icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site/chrome.css">
+<style>
+  @font-face{font-family:"Oswald";font-weight:500;font-display:swap;src:url(site/oswald-500.woff2) format("woff2")}
+  /* Page intro, same pattern as the Cue Flash page */
+  .app-intro{display:flex;align-items:center;justify-content:space-between;gap:48px;padding-top:48px;padding-bottom:8px}
+  .app-intro .eyebrow{font:500 12px/16px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .app-intro h1{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.02em;font-size:56px;line-height:60px;margin:12px 0 16px}
+  .app-intro .intro{margin:0;font-size:18px;line-height:28px;color:var(--muted);max-width:60ch}
+  .app-intro .intro-art{flex:none;width:240px;aspect-ratio:4/3;background:var(--raised);border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center}
+  .app-intro .intro-art img{width:52%;height:auto}
+  .wrap{max-width:1200px;padding:32px 24px 10px}
+  .uc-footer{margin-top:48px}
+  @media (max-width:700px){.app-intro{padding-top:32px}.app-intro .intro-art{display:none}.app-intro h1{font-size:40px;line-height:44px}}
+</style>
 </head>
 <body>
-<header class="bar">
-  <a class="brand" href="./"><img src="app/brand/cc-lockup-on-dark.svg" alt="CueControl"></a>
-  <span class="grow"></span>
-  <a class="ghost" href="https://apps.upstage.systems/">All apps</a>
-</header>
+<header class="uc-header"><div class="uc-wrap"><a class="uc-logo" href="https://upstage.systems/" aria-label="Upstage Systems home"><img src="site/lockup-horizontal-on-dark.svg" alt="Upstage Systems" width="180" height="51"></a><nav class="uc-nav" aria-label="Main"><a href="https://upstage.systems/#recent">Recent</a><a href="https://upstage.systems/#earlier">Earlier</a><a href="https://apps.upstage.systems/" aria-current="page">Apps</a></nav></div></header>
+<div class="uc-wrap app-intro"><div><div class="eyebrow">Show calling · Every department</div><h1>CueControl</h1><p class="intro">Run a show cue by cue for every department. The stage manager calls standby and GO from the booth, crews follow on their phones and a backstage screen, and Bitfocus Companion fires the lighting, sound and video cues. It runs on your own computer and needs no internet during a show.</p></div><div class="intro-art"><img src="app/brand/cc-mark-on-dark.svg" alt="CueControl mark"></div></div>
 <main class="wrap">
-  <h1>CueControl</h1>
-  <p class="intro">Run a show cue by cue for every department. The stage manager calls standby and GO from the booth, crews follow on their phones and a backstage screen, and Bitfocus Companion fires the lighting, sound and video cues. It runs on your own computer and needs no internet during a show.</p>
 
   <div class="links">
     <a class="primary" href="demo.html">
@@ -86,6 +95,6 @@
     <p><b>Your shows</b> are saved as files in the <code>shows</code> folder. To move to a newer version, unzip it and copy your old <code>shows</code> folder into the new one, between shows and never during one.</p>
   </section>
 </main>
-<p class="foot">CueControl 1.6.1 · Upstage Systems · Douglas Reese</p>
+<footer class="uc-footer"><div class="uc-wrap"><img src="site/mark-on-dark.svg" alt=""><div class="uc-name">Douglas Reese</div></div></footer>
 </body>
 </html>

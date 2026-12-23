@@ -1,0 +1,16 @@
+/* Shared by upstage.systems and apps.upstage.systems: keep both copies identical. */
+.uc-wrap{box-sizing:content-box;max-width:1152px;margin:0 auto;padding:0 24px}
+.uc-header{background:#12161B;border-bottom:1px solid #2A323C}
+.uc-header .uc-wrap,.uc-footer .uc-wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.uc-header .uc-wrap{padding-top:16px;padding-bottom:16px}
+.uc-logo{display:block;line-height:0}
+.uc-logo img{display:block;width:180px;height:51px}
+.uc-nav{display:flex;gap:8px;flex-wrap:wrap}
+.uc-nav a{font-family:"Oswald","Arial Narrow",sans-serif;text-transform:uppercase;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.12em;color:#EDEFF2;text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;padding:0 12px;border-top:2px solid transparent;border-bottom:2px solid transparent}
+.uc-nav a:hover{border-bottom-color:#3C4A58;color:#EDEFF2}
+.uc-nav a[aria-current="page"]{border-bottom-color:#E8A33D;color:#E8A33D}
+.uc-footer{margin-top:96px;border-top:1px solid #2A323C;background:#12161B}
+.uc-footer .uc-wrap{justify-content:flex-start;padding-top:32px;padding-bottom:32px}
+.uc-footer img{display:block;width:56px;height:auto}
+.uc-name{font-family:"Oswald","Arial Narrow",sans-serif;text-transform:uppercase;font-size:20px;line-height:24px;font-weight:600;color:#EDEFF2}
+html{overflow-y:scroll}
