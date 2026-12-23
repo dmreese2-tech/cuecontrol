@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B0E11">
+<title>CueControl | Upstage Systems</title>
+<meta name="description" content="CueControl runs a theater show cue by cue for every department: standby and GO from the booth, crew phones, a backstage screen and Bitfocus Companion.">
+<link rel="icon" href="app/brand/cc-app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./"><img src="app/brand/cc-lockup-on-dark.svg" alt="CueControl"></a>
+  <span class="grow"></span>
+  <a class="ghost" href="https://apps.upstage.systems/">All apps</a>
+</header>
+<main class="wrap">
+  <h1>CueControl</h1>
+  <p class="intro">Run a show cue by cue for every department. The stage manager calls standby and GO from the booth, crews follow on their phones and a backstage screen, and Bitfocus Companion fires the lighting, sound and video cues. It runs on your own computer and needs no internet during a show.</p>
+
+  <div class="links">
+    <a class="primary" href="demo.html">
+      <span class="k">In your browser</span>
+      <b>Live demo</b>
+      <span class="d">A sample show with a pretend Companion, a crew phone and a backstage screen. Nothing to install.</span>
+      <span class="go">Open the demo →</span>
+    </a>
+    <a href="downloads/CueControl-1.6.1.zip">
+      <span class="k">At your theater</span>
+      <b>Download 1.6.1</b>
+      <span class="d">One zip for Windows, Mac and Linux (16.4 MB). Needs Node.js 22 or newer.</span>
+      <span class="go">Download →</span>
+    </a>
+  </div>
+
+  <section>
+    <h3>What it does</h3>
+    <ul>
+      <li>A cue list for every department in one place: lighting, sound, video, fly, deck and spot, each numbered on its own (L1, S1, F1).</li>
+      <li>Standby and GO from the booth, with group cues, auto-follow, manual cues and a show mode that locks editing.</li>
+      <li>Crew phones join with a 4-digit code. Operators see only their department's cues and get an alert when theirs is called.</li>
+      <li>Companion button presses on each cue, and Lighting, Sound and Video status boxes read back from Companion.</li>
+      <li>A script prompt book with cues on their lines, scenes from the tech desk, crew messages, a GO log and a performance report.</li>
+      <li>An optional second computer as a standby that takes over if the primary stops.</li>
+    </ul>
+  </section>
+
+  <section id="install">
+    <h3>Downloads</h3>
+    <ol>
+      <li><a href="downloads/CueControl-1.6.1.zip"><b>CueControl 1.6.1</b></a>, zip for Windows, Mac and Linux (16.4 MB). It includes everything it needs, so it runs with no internet.</li>
+      <li><a href="downloads/SHA256SUMS.txt">Checksums</a> (SHA-256), to check the download.</li>
+    </ol>
+    <p class="small">You also need <a href="https://nodejs.org/">Node.js</a> 22 or newer. It is free: choose the LTS version.</p>
+  </section>
+
+  <section>
+    <h3>Install and start</h3>
+    <dl class="os">
+      <dt>Windows</dt>
+      <dd>Right-click the zip and choose <b>Extract All</b>, then open the new folder and double-click <code>CueControl.vbs</code>. CueControl runs with an icon in the system tray. The first time, allow it through Windows Firewall when asked, and it puts <b>CueControl Desktop</b> and <b>CueControl Web</b> icons on your desktop. Do not run it as Administrator. To stop it, right-click the tray icon and choose <b>Quit CueControl</b>.</dd>
+      <dt>Mac</dt>
+      <dd>Unzip the folder anywhere and double-click <code>Start-CueControl.command</code>. The first time, macOS may refuse it: right-click the file, choose <b>Open</b>, then <b>Open</b> again. Close the window to stop it.</dd>
+      <dt>Linux</dt>
+      <dd>Unzip the folder, open a terminal in it and run <code>./start.sh</code>.</dd>
+    </dl>
+    <p>The booth page opens in your browser at <code>http://localhost:3000</code>. The crew join code and the phone address show in the window, and on the Setup tab.</p>
+  </section>
+
+  <section>
+    <h3>Set it up for a show</h3>
+    <ol>
+      <li><b>Make the show.</b> On the Setup tab, name the show and add cues, or import a cue list (CSV, TSV or JSON) and scenes from the tech desk. Paste or upload the script to place cues on their lines.</li>
+      <li><b>Join the crew.</b> Phones on the same Wi-Fi scan the QR code on the Setup tab, or open the crew address and type the 4-digit code. New phones can only watch: under <b>Crew devices</b>, make the stage manager a caller and each operator an operator for their department.</li>
+      <li><b>Hang the backstage screen.</b> On a computer or TV browser backstage, open <code>http://&lt;booth computer&gt;:3000/backstage.html</code> and join with the same code.</li>
+      <li><b>Connect Companion</b> (optional). Under <b>Companion</b> on the Setup tab, enter the address and port of the computer running Companion (port 8000 by default), then give each cue the buttons it presses. Use dry run to rehearse without a rig. Stream Deck buttons can call GO, BACK and RESET with the inbound key shown on the Setup tab.</li>
+      <li><b>Turn on status read-back</b> (optional). Under <b>Status from Companion</b>, enter the Companion variables for the lighting cue, sound playback, mixer channels and vMix inputs. CueControl can also listen to an ETC Neo console over OSC on UDP port 8002.</li>
+      <li><b>Add a standby computer</b> (optional). Install CueControl on a second computer and set it as the standby of the first. The README in the folder, under Failover, lists the settings.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h3>How it connects</h3>
+    <p>The booth computer runs CueControl. Phones and the backstage screen reach it over your show network on port 3000, Companion over HTTP, and a Neo console over OSC. Nothing goes to the internet, and there are no accounts or licenses.</p>
+    <p><b>Your shows</b> are saved as files in the <code>shows</code> folder. To move to a newer version, unzip it and copy your old <code>shows</code> folder into the new one, between shows and never during one.</p>
+  </section>
+</main>
+<p class="foot">CueControl 1.6.1 · Upstage Systems · Douglas Reese</p>
+</body>
+</html>

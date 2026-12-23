@@ -1,5 +1,11 @@
 # CueControl
 
+**Try it:** the live demo and the download are at https://apps.upstage.systems/cuecontrol/ . The demo runs the real CueControl in your browser with a pretend Companion, so nothing needs installing.
+
+**Install it:** download the latest zip from that page (or `docs/downloads/` in this repo), unzip it and start it as `INSTALL.txt` says. It needs Node.js 22 or newer.
+
+The site in `docs/` is built by `demo/` (`cd demo && npm install && npm run build`). Rebuild it after changing `src/` or `public/`, or after a version bump in `package.json`, so the demo and the download match.
+
 Runs a theatrical show cue by cue for all departments. Optional Bitfocus Companion output.
 
     npm install

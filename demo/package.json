@@ -1,0 +1,14 @@
+{
+  "name": "cuecontrol-demo-build",
+  "private": true,
+  "description": "Builds the browser demo of CueControl into ../docs. Not needed to run CueControl itself.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2",
+    "events": "^3.3.0",
+    "path-browserify": "^1.0.1"
+  }
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B0E11">
+<title>CueControl live demo</title>
+<link rel="icon" href="app/brand/cc-app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="demo">
+<header class="bar">
+  <a class="brand" href="./"><img src="app/brand/cc-lockup-on-dark.svg" alt="CueControl"></a>
+  <span class="tag">Live demo</span>
+  <span class="grow"></span>
+  <button id="restart" class="ghost" type="button">Start over</button>
+  <a class="ghost" href="./#install">Install it</a>
+</header>
+<p class="lede">This is the real CueControl, running in your browser with a pretend Companion. Press <b>GO</b> in the booth and watch the crew phone, the backstage screen and the status boxes follow. Nothing here reaches a real rig, and your changes last until you close the page.</p>
+<main class="stage">
+  <section class="booth">
+    <div class="label">Booth computer</div>
+    <iframe id="booth" title="CueControl booth"></iframe>
+  </section>
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="phone" type="button" role="tab">Crew phone</button>
+      <button data-tab="wall" type="button" role="tab">Backstage screen</button>
+      <button data-tab="log" type="button" role="tab">Companion</button>
+    </div>
+    <div class="pane on" id="pane-phone">
+      <label class="role">This phone is
+        <select id="role">
+          <option value="caller">the stage manager (can call GO)</option>
+          <option value="operator:lx">the lighting operator</option>
+          <option value="operator:deck">a deck crew member</option>
+          <option value="operator:fly">the fly rail</option>
+          <option value="viewer">watching only</option>
+        </select>
+      </label>
+      <div class="phone"><iframe id="phone" title="CueControl crew phone"></iframe></div>
+    </div>
+    <div class="pane" id="pane-wall">
+      <p class="hint">The display that hangs backstage for crew and actors. It joins like a phone and never sends a command.</p>
+      <div class="wall"><iframe id="wall" title="CueControl backstage display"></iframe></div>
+    </div>
+    <div class="pane" id="pane-log">
+      <p class="hint">What CueControl sends to Companion. On a real rig these presses run your lighting console, QLab, vMix and the X32, and the status boxes read the results back.</p>
+      <ol id="log" class="log"></ol>
+      <p class="hint" id="varcount"></p>
+    </div>
+  </aside>
+</main>
+<p class="foot">CueControl <span id="ver"></span> · Upstage Systems · Douglas Reese</p>
+<script src="demo-server.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

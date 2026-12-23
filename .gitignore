@@ -16,3 +16,5 @@ Thumbs.db
 # Local env
 .env
 .env.*
+.pkg-*/
+!docs/downloads/*.zip
